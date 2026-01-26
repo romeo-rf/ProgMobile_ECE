@@ -5,8 +5,15 @@ import 'package:cours_01/login/login_widgets/or_separator.dart';
 import 'package:cours_01/res/colors.dart';
 import 'package:flutter/material.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  String _email = '';
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +33,15 @@ class LoginPage extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 40),
-            const EmailField(),
+            EmailField(
+              onChanged: (value) {
+                setState(() {
+                  _email = value;
+                });
+              },
+            ),
             const SizedBox(height: 24),
-            ContinueButton(onPressed: () {}),
+            ContinueButton(onPressed: _email.isNotEmpty ? () {} : null),
 
             const SizedBox(height: 40),
             const OrSeparator(),
