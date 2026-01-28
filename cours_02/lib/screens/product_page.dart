@@ -4,6 +4,8 @@ import 'package:formation_flutter/model/product.dart';
 import 'package:formation_flutter/res/app_colors.dart';
 import 'package:formation_flutter/res/app_icons.dart';
 import 'package:formation_flutter/res/app_theme_extension.dart';
+import 'package:formation_flutter/screens/product_notifier.dart';
+import 'package:provider/provider.dart';
 
 class ProductPage extends StatelessWidget {
   const ProductPage({super.key});
@@ -12,70 +14,119 @@ class ProductPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SizedBox.expand(
-        child: Stack(
-          children: [
-            PositionedDirectional(
-              top: 0.0,
-              start: 0.0,
-              end: 0.0,
-              height: IMAGE_HEIGHT,
-              child: Image.network(
-                'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?q=80&w=1310&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-                fit: BoxFit.cover,
-                cacheHeight:
-                    (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
-                        .toInt(),
-              ),
-            ),
-            PositionedDirectional(
-              top: IMAGE_HEIGHT - 16.0,
-              start: 0.0,
-              end: 0.0,
-              bottom: 0.0,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(16.0),
-                  ),
-                  color: Colors.white,
-                ),
-                padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: 20.0,
-                  vertical: 30.0,
-                ),
-                child: Column(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Text(
-                      'Petits pois et carottes',
-                      style: context.theme.title1,
-                    ),
-                    Text('Cassegrain', style: context.theme.title2),
-                    Scores(),
-                    ProductDataRow(
-                      label: 'Quantité',
-                      value: '200g (égoutté 130g)',
-                    ),
-                    ProductDataRow(
-                      label: 'Vendu',
-                      value: 'France',
-                      showDivider: false,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+    return ChangeNotifierProvider(
+      create: (_) => ProductNotifier(),
+      child: Scaffold(
+        body: Consumer<ProductNotifier>(
+          builder: (context, notifier, child) {
+            final product = notifier.product;
+
+            if (product == null) {
+              return const ProductLoadingView();
+            }
+
+            return ProductContentView(product: product);
+          },
         ),
       ),
     );
   }
 }
 
+class ProductLoadingView extends StatelessWidget {
+  const ProductLoadingView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: CircularProgressIndicator());
+  }
+}
+
+class ProductContentView extends StatelessWidget {
+  const ProductContentView({super.key, required this.product});
+
+  final Product product;
+
+  static const double IMAGE_HEIGHT = 300.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.expand(
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: 0.0,
+            start: 0.0,
+            end: 0.0,
+            height: IMAGE_HEIGHT,
+            child: Image.network(
+              product.picture ?? '',
+              fit: BoxFit.cover,
+              cacheHeight:
+                  (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
+                      .toInt(),
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.grey1,
+                child: const Icon(Icons.image_not_supported, size: 64),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: IMAGE_HEIGHT - 16.0,
+            start: 0.0,
+            end: 0.0,
+            bottom: 0.0,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16.0)),
+                color: Colors.white,
+              ),
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: 20.0,
+                vertical: 30.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name ?? 'Produit inconnu',
+                    style: context.theme.title1,
+                  ),
+                  Text(
+                    product.brands?.join(', ') ?? '',
+                    style: context.theme.title2,
+                  ),
+                  const SizedBox(height: 16),
+                  Scores(
+                    nutriScore: product.nutriScore,
+                    novaScore: product.novaScore,
+                    greenScore: product.greenScore,
+                  ),
+                  ProductDataRow(
+                    label: 'Quantité',
+                    value: product.quantity ?? '',
+                  ),
+                  ProductDataRow(
+                    label: 'Vendu',
+                    value: product.manufacturingCountries?.join(', ') ?? '',
+                    showDivider: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class Scores extends StatelessWidget {
-  const Scores({super.key});
+  const Scores({super.key, this.nutriScore, this.novaScore, this.greenScore});
+
+  final ProductNutriScore? nutriScore;
+  final ProductNovaScore? novaScore;
+  final ProductGreenScore? greenScore;
 
   @override
   Widget build(BuildContext context) {
@@ -93,18 +144,22 @@ class Scores extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 44,
-                  child: _Nutriscore(nutriscore: ProductNutriScore.B),
+                  child: _Nutriscore(
+                    nutriscore: nutriScore ?? ProductNutriScore.unknown,
+                  ),
                 ),
                 VerticalDivider(),
                 Expanded(
                   flex: 56,
-                  child: _NovaGroup(novaScore: ProductNovaScore.group4),
+                  child: _NovaGroup(
+                    novaScore: novaScore ?? ProductNovaScore.unknown,
+                  ),
                 ),
               ],
             ),
           ),
           Divider(),
-          _GreenScore(greenScore: ProductGreenScore.A),
+          _GreenScore(greenScore: greenScore ?? ProductGreenScore.unknown),
         ],
       ),
     );
@@ -139,7 +194,7 @@ class _Nutriscore extends StatelessWidget {
       ProductNutriScore.C => 'res/drawables/nutriscore_c.png',
       ProductNutriScore.D => 'res/drawables/nutriscore_d.png',
       ProductNutriScore.E => 'res/drawables/nutriscore_e.png',
-      ProductNutriScore.unknown => 'TODO',
+      ProductNutriScore.unknown => 'res/drawables/nutriscore_a.png',
     };
   }
 }
@@ -280,19 +335,5 @@ class ProductDataRow extends StatelessWidget {
         if (showDivider) const Divider(height: 1),
       ],
     );
-  }
-}
-
-class Test extends StatefulWidget {
-  const Test({super.key});
-
-  @override
-  State<Test> createState() => _TestState();
-}
-
-class _TestState extends State<Test> {
-  @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
   }
 }
