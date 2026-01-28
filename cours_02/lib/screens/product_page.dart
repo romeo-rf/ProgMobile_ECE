@@ -54,6 +54,15 @@ class ProductPage extends StatelessWidget {
                     ),
                     Text('Cassegrain', style: context.theme.title2),
                     Scores(),
+                    ProductDataRow(
+                      label: 'Quantité',
+                      value: '200g (égoutté 130g)',
+                    ),
+                    ProductDataRow(
+                      label: 'Vendu',
+                      value: 'France',
+                      showDivider: false,
+                    ),
                   ],
                 ),
               ),
@@ -70,27 +79,34 @@ class Scores extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: .start,
-            children: [
-              Expanded(
-                flex: 44,
-                child: _Nutriscore(nutriscore: ProductNutriScore.B),
-              ),
-              VerticalDivider(),
-              Expanded(
-                flex: 56,
-                child: _NovaGroup(novaScore: ProductNovaScore.group4),
-              ),
-            ],
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: AppColors.grey1,
+        borderRadius: BorderRadius.circular(8.0),
+      ),
+      child: Column(
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 44,
+                  child: _Nutriscore(nutriscore: ProductNutriScore.B),
+                ),
+                VerticalDivider(),
+                Expanded(
+                  flex: 56,
+                  child: _NovaGroup(novaScore: ProductNovaScore.group4),
+                ),
+              ],
+            ),
           ),
-        ),
-        Divider(),
-        _GreenScore(greenScore: ProductGreenScore.A),
-      ],
+          Divider(),
+          _GreenScore(greenScore: ProductGreenScore.A),
+        ],
+      ),
     );
   }
 }
@@ -231,6 +247,39 @@ class _GreenScore extends StatelessWidget {
       ProductGreenScore.F => 'Impact environnemental très élevé',
       ProductGreenScore.unknown => 'Score non calculé',
     };
+  }
+}
+
+class ProductDataRow extends StatelessWidget {
+  const ProductDataRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.showDivider = true,
+  });
+
+  final String label;
+  final String value;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: context.theme.title3),
+              Text(value, style: context.theme.altText),
+            ],
+          ),
+        ),
+        if (showDivider) const Divider(height: 1),
+      ],
+    );
   }
 }
 
