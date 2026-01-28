@@ -4,6 +4,7 @@ import 'package:formation_flutter/model/product.dart';
 import 'package:formation_flutter/res/app_colors.dart';
 import 'package:formation_flutter/res/app_icons.dart';
 import 'package:formation_flutter/res/app_theme_extension.dart';
+import 'package:formation_flutter/screens/product_provider.dart';
 
 class ProductPage extends StatelessWidget {
   const ProductPage({super.key});
@@ -12,6 +13,8 @@ class ProductPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final product = ProductProvider.of(context);
+
     return Scaffold(
       body: SizedBox.expand(
         child: Stack(
@@ -22,11 +25,15 @@ class ProductPage extends StatelessWidget {
               end: 0.0,
               height: IMAGE_HEIGHT,
               child: Image.network(
-                'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?q=80&w=1310&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                product.picture ?? '',
                 fit: BoxFit.cover,
                 cacheHeight:
                     (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
                         .toInt(),
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: AppColors.grey1,
+                  child: const Icon(Icons.image_not_supported, size: 64),
+                ),
               ),
             ),
             PositionedDirectional(
@@ -46,21 +53,29 @@ class ProductPage extends StatelessWidget {
                   vertical: 30.0,
                 ),
                 child: Column(
-                  crossAxisAlignment: .start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Petits pois et carottes',
+                      product.name ?? 'Produit inconnu',
                       style: context.theme.title1,
                     ),
-                    Text('Cassegrain', style: context.theme.title2),
-                    Scores(),
+                    Text(
+                      product.brands?.join(', ') ?? '',
+                      style: context.theme.title2,
+                    ),
+                    const SizedBox(height: 16),
+                    Scores(
+                      nutriScore: product.nutriScore,
+                      novaScore: product.novaScore,
+                      greenScore: product.greenScore,
+                    ),
                     ProductDataRow(
                       label: 'Quantité',
-                      value: '200g (égoutté 130g)',
+                      value: product.quantity ?? '',
                     ),
                     ProductDataRow(
                       label: 'Vendu',
-                      value: 'France',
+                      value: product.manufacturingCountries?.join(', ') ?? '',
                       showDivider: false,
                     ),
                   ],
@@ -75,7 +90,11 @@ class ProductPage extends StatelessWidget {
 }
 
 class Scores extends StatelessWidget {
-  const Scores({super.key});
+  const Scores({super.key, this.nutriScore, this.novaScore, this.greenScore});
+
+  final ProductNutriScore? nutriScore;
+  final ProductNovaScore? novaScore;
+  final ProductGreenScore? greenScore;
 
   @override
   Widget build(BuildContext context) {
@@ -93,18 +112,22 @@ class Scores extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 44,
-                  child: _Nutriscore(nutriscore: ProductNutriScore.B),
+                  child: _Nutriscore(
+                    nutriscore: nutriScore ?? ProductNutriScore.unknown,
+                  ),
                 ),
                 VerticalDivider(),
                 Expanded(
                   flex: 56,
-                  child: _NovaGroup(novaScore: ProductNovaScore.group4),
+                  child: _NovaGroup(
+                    novaScore: novaScore ?? ProductNovaScore.unknown,
+                  ),
                 ),
               ],
             ),
           ),
           Divider(),
-          _GreenScore(greenScore: ProductGreenScore.A),
+          _GreenScore(greenScore: greenScore ?? ProductGreenScore.unknown),
         ],
       ),
     );
@@ -139,7 +162,7 @@ class _Nutriscore extends StatelessWidget {
       ProductNutriScore.C => 'res/drawables/nutriscore_c.png',
       ProductNutriScore.D => 'res/drawables/nutriscore_d.png',
       ProductNutriScore.E => 'res/drawables/nutriscore_e.png',
-      ProductNutriScore.unknown => 'TODO',
+      ProductNutriScore.unknown => 'res/drawables/nutriscore_a.png',
     };
   }
 }
@@ -280,19 +303,5 @@ class ProductDataRow extends StatelessWidget {
         if (showDivider) const Divider(height: 1),
       ],
     );
-  }
-}
-
-class Test extends StatefulWidget {
-  const Test({super.key});
-
-  @override
-  State<Test> createState() => _TestState();
-}
-
-class _TestState extends State<Test> {
-  @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
   }
 }
